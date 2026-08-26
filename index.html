@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulaire de Paiement & Météo</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f7f6; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .card { background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; margin-bottom: 15px; box-sizing: border-box; }
+        
+        /* Widget Météo */
+        .weather-card { background: linear-gradient(135deg, #007bff, #00d2ff); color: white; border-radius: 10px; padding: 20px; width: 100%; max-width: 400px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px; box-sizing: border-box; }
+        .weather-header { display: flex; justify-content: space-between; align-items: center; }
+        .weather-temp { font-size: 32px; font-weight: bold; margin: 10px 0; }
+        .weather-desc { font-size: 14px; opacity: 0.9; }
+
+        /* Formulaire */
+        h2 { text-align: center; color: #333; margin-bottom: 20px; margin-top: 0; }
+        label { font-weight: bold; display: block; margin-top: 10px; color: #555; }
+        input, select { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .btn-submit { width: 100%; background: #25D366; color: white; padding: 12px; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; margin-top: 20px; cursor: pointer; }
+        .btn-submit:hover { background: #1ebc57; }
+        .btn-contact { width: 100%; background: #075E54; color: white; padding: 10px; border: none; border-radius: 5px; font-size: 14px; font-weight: bold; margin-top: 10px; cursor: pointer; text-align: center; text-decoration: none; display: block; box-sizing: border-box; }
+        .btn-contact:hover { background: #054840; }
+        .divider { text-align: center; margin: 15px 0 5px 0; color: #777; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<!-- Widget Météo -->
+<div class="weather-card">
+    <div class="weather-header">
+        <span id="city-name" style="font-weight: bold;">Chargement de la météo...</span>
+        <span id="weather-icon" style="font-size: 24px;">🌤️</span>
+    </div>
+    <div class="weather-temp" id="temperature">-- °C</div>
+    <div class="weather-desc" id="weather-condition">Chargement...</div>
+</div>
+
+<!-- Formulaire de Paiement -->
+<div class="card">
+    <h2>Formulaire de Paiement</h2>
+    <form id="paymentForm">
+        <label for="name">Nom complet</label>
+        <input type="text" id="name" required placeholder="Votre nom">
+
+        <label for="amount">Montant à payer</label>
+        <input type="number" id="amount" required placeholder="Ex: 5000">
+
+        <label for="method">Moyen de paiement</label>
+        <select id="method">
+            <option value="Lumicash / Econet">Lumicash / Econet</option>
+            <option value="Ecocash">Ecocash</option>
+            <option value="Virement BBL / Banque">Virement BBL / Banque</option>
+            <option value="Autre">Autre</option>
+        </select>
+
+        <label for="ref">Numéro de transaction / Référence</label>
+        <input type="text" id="ref" required placeholder="Ex: TXN12345678">
+
+        <button type="submit" id="submitBtn" class="btn-submit">Envoyer la confirmation WhatsApp</button>
+    </form>
+
+    <div class="divider">ou</div>
+    
+    <a href="https://wa.me/25777967218?text=Bonjour,%20j'ai%20une%20question%20concernant%20le%20paiement." target="_blank" class="btn-contact">
+        Contactez via WhatsApp
+    </a>
+</div>
+
+<script>
+    // 1. Script Météo (Bujumbura)
+    async function fetchWeather() {
+        try {
+            const lat = -3.38;
+            const lon = 29.36;
+            const city = "Bujumbura";
+
+            const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+            const weatherData = await weatherRes.json();
+            
+            const temp = Math.round(weatherData.current_weather.temperature);
+            
+            document.getElementById('city-name').innerText = `Météo à ${city}`;
+            document.getElementById('temperature').innerText = `${temp} °C`;
+            document.getElementById('weather-condition').innerText = "Conditions actuelles";
+        } catch (error) {
+            document.getElementById('city-name').innerText = "Météo indisponible";
+            document.getElementById('weather-condition').innerText = "Vérifiez votre connexion internet";
+        }
+    }
+
+    fetchWeather();
+
+    // 2. Script Formulaire (Google Sheet + WhatsApp)
+    document.getElementById('paymentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const btn = document.getElementById('submitBtn');
+        btn.innerText = "Enregistrement en cours...";
+        btn.disabled = true;
+
+        const phone = "25777967218";
+        const scriptURL = "https://script.google.com/macros/s/AKfycbxShHhbUD9LMIAQAo1CrCqeB1EYQH8yi9rlbQrrgUTHa3PWpAF-Do-ybOJATE1_ea2z/exec";
+
+        const name = document.getElementById('name').value;
+        const amount = document.getElementById('amount').value;
+        const method = document.getElementById('method').value;
+        const ref = document.getElementById('ref').value;
+
+        // Préparation des données pour Google Sheets
+        const formData = new FormData();
+        formData.append("name", name);
+        formData.append("amount", amount);
+        formData.append("method", method);
+        formData.append("ref", ref);
+
+        // Envoi vers Google Sheets
+        fetch(scriptURL, { method: 'POST', body: formData })
+            .then(() => redirectToWhatsApp())
+            .catch(error => {
+                console.error('Erreur Google Sheets:', error);
+                redirectToWhatsApp();
+            });
+
+        function redirectToWhatsApp() {
+            const message = `Bonjour, je viens de faire un paiement.%0A%0A` +
+                            `*Nom:* ${encodeURIComponent(name)}%0A` +
+                            `*Montant:* ${encodeURIComponent(amount)}%0A` +
+                            `*Moyen:* ${encodeURIComponent(method)}%0A` +
+                            `*Référence TXN:* ${encodeURIComponent(ref)}`;
+
+            const whatsappUrl = `https://wa.me/${phone}?text=${message}`;
+            window.location.href = whatsappUrl;
+        }
+    });
+</script>
+
+</body>
+</html>
